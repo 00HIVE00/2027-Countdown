@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year 2027 Countdown</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0b1026;
+    --deep: #151c3d;
+    --gold: #f0d9a0;
+    --gold-dim: #b79c63;
+    --paper: #f6f1e6;
+    --rose: #ff7a6b;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% 120%, var(--deep) 0%, var(--ink) 65%);
+    color: var(--paper);
+    font-family: var(--sans);
+    overflow: hidden;
+    transition: background 1s;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+  /* Big outlined year sits behind everything */
+  .ghost-year {
+    position: fixed; left: 50%; top: 50%;
+    transform: translate(-50%, -52%);
+    font-family: var(--serif); font-weight: 600;
+    font-size: clamp(10rem, 38vw, 34rem);
+    line-height: 1; letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(240, 217, 160, 0.16);
+    user-select: none; pointer-events: none;
+    transition: all 1.2s ease;
+  }
+
+  main {
+    position: relative; z-index: 2; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center;
+    padding: 0 clamp(1.5rem, 6vw, 5rem);
+    max-width: 1200px; margin: 0 auto;
+  }
+  .kicker {
+    font-size: 1.05rem; color: var(--gold-dim); margin-bottom: 1.2rem;
+  }
+  h1 {
+    font-family: var(--serif); font-weight: 300;
+    font-size: clamp(2.4rem, 7vw, 5.5rem); line-height: 1.05;
+    max-width: 16ch; margin: 0 auto clamp(2rem, 6vh, 4rem);
+  }
+  h1 em { font-style: italic; color: var(--gold); }
+
+  .clock { display: flex; justify-content: center; gap: clamp(0.5rem, 2vw, 2rem); }
+  .unit { padding: 0 clamp(0.8rem, 2.5vw, 2rem); text-align: center; }
+  .unit + .unit { border-left: 1px solid rgba(240, 217, 160, 0.3); }
+  .unit b {
+    display: block; font-family: var(--serif); font-weight: 300;
+    font-size: clamp(2.6rem, 9vw, 7rem); line-height: 1;
+    font-variant-numeric: tabular-nums; color: var(--paper);
+  }
+  .unit span { display: block; margin-top: 0.6rem; font-size: 0.95rem; color: var(--gold-dim); }
+  .unit.tick b { animation: tick .45s ease-out; }
+  @keyframes tick { from { transform: translateY(-14%); opacity: .3; } to { transform: none; opacity: 1; } }
+
+  .progress { margin: clamp(2rem, 6vh, 4rem) auto 0; width: 100%; max-width: 520px; }
+  .bar { height: 3px; background: rgba(246, 241, 230, 0.12); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold-dim), var(--gold)); transition: width 1s linear; }
+  .progress p { margin-top: 0.7rem; font-size: 0.95rem; color: rgba(246, 241, 230, 0.6); }
+
+  /* Final ten seconds: one huge number */
+  body.final .ghost-year { -webkit-text-stroke-color: rgba(255, 122, 107, 0.3); }
+  body.final .unit:not(.sec), body.final .progress, body.final .kicker { display: none; }
+  body.final main { align-items: center; text-align: center; }
+  body.final h1 { max-width: none; }
+  body.final .unit.sec { border: 0; padding: 0; }
+  body.final .unit + .unit { border-left: 0; }
+  body.final { background: radial-gradient(ellipse at 50% 50%, #3a1020 0%, #0b1026 70%); }
+  body.final h1 { color: var(--gold); font-weight: 600; font-size: clamp(1.8rem, 5vw, 3.2rem); margin-bottom: 0.5rem; }
+  body.final h1 em { color: #fff; }
+  body.final .unit.sec b {
+    font-weight: 600; font-size: clamp(10rem, 44vw, 26rem);
+    color: #fff;
+    text-shadow: 0 0 24px rgba(255, 122, 107, 0.95), 0 0 70px rgba(255, 122, 107, 0.7), 0 0 140px rgba(240, 217, 160, 0.5);
+    -webkit-text-stroke: 3px var(--rose);
+  }
+  body.final .unit.sec b { animation: beat 1s ease-out infinite; }
+  body.final .unit.sec span { color: var(--gold); font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 600; }
+  @keyframes beat { 0% { transform: scale(1.12); } 40% { transform: scale(1); } 100% { transform: scale(1); } }
+
+  /* Celebration */
+  .party { display: none; text-align: center; }
+  .party h2 {
+    font-family: var(--serif); font-weight: 600;
+    font-size: clamp(3rem, 13vw, 10rem); line-height: 1; letter-spacing: -0.03em;
+    color: var(--gold);
+    animation: rise 1.2s cubic-bezier(.2,.8,.2,1);
+  }
+  .party p { margin-top: 1.2rem; font-size: 1.2rem; color: var(--paper); }
+  @keyframes rise { from { transform: translateY(30px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  body.done main { align-items: center; }
+  body.done .clock, body.done .progress, body.done .kicker, body.done h1 { display: none; }
+  body.done .party { display: block; }
+  body.done .ghost-year { -webkit-text-stroke-color: rgba(240, 217, 160, 0.3); }
+
+  .flash { position: fixed; inset: 0; z-index: 4; pointer-events: none; background: #fff; animation: flash 1.1s ease-out forwards; }
+  @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+
+  .demo {
+    position: fixed; top: 1.2rem; right: 1.2rem; z-index: 5;
+    font: 600 0.9rem var(--sans); color: var(--gold);
+    background: transparent; border: 1px solid rgba(240, 217, 160, 0.4);
+    padding: 0.65rem 1.1rem; border-radius: 999px; cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .demo:hover { background: var(--gold); color: var(--ink); }
+  .demo:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+
+  @media (max-width: 560px) {
+    .clock { flex-wrap: wrap; row-gap: 1.8rem; }
+    .unit { min-width: 38%; }
+    .unit + .unit { border-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unit.tick b, .party h2, body.final .unit.sec b { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="ghost-year" id="ghost" aria-hidden="true">2027</div>
+  <button class="demo" id="demo">Preview the last 15 seconds</button>
+
+  <main>
+    <p class="kicker" id="kicker">Until midnight, 1 January 2027</p>
+    <h1 id="title">Goodbye 2026, <em>hello</em> 2027.</h1>
+
+    <div class="clock" role="timer" aria-live="off">
+      <div class="unit" id="u-d"><b>00</b><span>days</span></div>
+      <div class="unit" id="u-h"><b>00</b><span>hours</span></div>
+      <div class="unit" id="u-m"><b>00</b><span>minutes</span></div>
+      <div class="unit sec" id="u-s"><b>00</b><span>seconds</span></div>
+    </div>
+
+    <div class="progress" id="progress">
+      <div class="bar"><i id="bar"></i></div>
+      <p id="pct"></p>
+    </div>
+
+    <div class="party">
+      <h2>Happy New Year</h2>
+      <p>Welcome to 2027. Make it a good one.</p>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- Target: the next 1 January, worked out automatically ---- */
+  const now0 = new Date();
+  const year = now0.getFullYear() + 1;
+  let target = new Date(year, 0, 1).getTime();
+  let yearStart = new Date(year - 1, 0, 1).getTime();
+  const realTarget = target, realStart = yearStart;
+  let demo = false, last = {}, finished = false;
+
+  $('ghost').textContent = year;
+  $('kicker').textContent = 'Until midnight, 1 January ' + year;
+  $('title').innerHTML = 'Goodbye ' + (year - 1) + ', <em>hello</em> ' + year + '.';
+  document.querySelector('.party p').textContent = 'Welcome to ' + year + '. Make it a good one.';
+  document.title = 'New Year ' + year + ' Countdown';
+
+  function set(id, v) {
+    const el = $(id), b = el.firstElementChild, s = String(v).padStart(2, '0');
+    if (last[id] !== s) {
+      b.textContent = s; last[id] = s;
+      if (!reduce) { el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+    }
+  }
+
+  function update() {
+    const t = Date.now(), d = target - t;
+    if (d <= 0) return finish();
+    const secs = Math.ceil(d / 1000);
+    set('u-d', Math.floor(d / 864e5));
+    set('u-h', Math.floor(d % 864e5 / 36e5));
+    set('u-m', Math.floor(d % 36e5 / 6e4));
+    set('u-s', Math.floor(d % 6e4 / 1e3));
+    document.body.classList.toggle('final', secs <= 10);
+    if (secs <= 10) set('u-s', secs);
+
+    const pct = Math.min(100, Math.max(0, (t - yearStart) / (target - yearStart) * 100));
+    $('bar').style.width = pct.toFixed(2) + '%';
+    $('pct').textContent = pct.toFixed(1) + '% of ' + (year - 1) + ' is behind us';
+  }
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    document.body.classList.remove('final');
+    document.body.classList.add('done');
+    finale();
+  }
+
+  function reset() {
+    finished = false; last = {};
+    document.body.classList.remove('final', 'done');
+    update();
+  }
+
+  $('demo').onclick = () => {
+    demo = true; target = Date.now() + 15000; yearStart = target - 864e5 * 365;
+    reset();
+  };
+
+  /* ---- Fireworks (canvas) ---- */
+  const cv = $('fx'), ctx = cv.getContext('2d');
+  let W, H, sparks = [];
+  const palette = ['#f0d9a0', '#ff7a6b', '#f6f1e6', '#8fd3c8', '#c9a7ff'];
+  function size() {
+    const r = devicePixelRatio || 1;
+    W = cv.width = innerWidth * r; H = cv.height = innerHeight * r;
+  }
+  addEventListener('resize', size); size();
+
+  const R = () => devicePixelRatio || 1, pick = a => a[Math.random() * a.length | 0];
+  let rockets = [];
+
+  function explode(x, y, type, c) {
+    const r = R(), n = type === 'sphere' ? 90 : 70, c2 = pick(palette);
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * 2 * i / n;
+      let vx, vy, sp = 3.2 * r, o = { life: 1, d: 0.975, g: 0.03, z: 2.5, c };
+      if (type === 'sphere') { sp = (0.8 + Math.random() * 3.4) * r; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; }
+      else if (type === 'ring') { vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; }
+      else if (type === 'double') { sp = (i % 2 ? 1.6 : 3.4) * r; o.c = i % 2 ? c2 : c; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; }
+      else if (type === 'star') { sp = 3.6 * r * (0.5 + 0.5 * Math.abs(Math.cos(2.5 * a))); vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; }
+      else if (type === 'heart') {
+        vx = 16 * Math.pow(Math.sin(a), 3) * 0.2 * r;
+        vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.2 * r;
+        o.c = '#ff7a6b';
+      } else { sp = (0.6 + Math.random() * 2.8) * r; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; o.d = 0.988; o.g = 0.06; o.life = 1.3; o.c = '#f0d9a0'; } // willow
+      sparks.push(Object.assign(o, { x: x, y: y, vx, vy }));
+    }
+  }
+
+  function launch(x, ty, type) {
+    const r = R();
+    rockets.push({ x: x * r, y: H, vx: (Math.random() - 0.5) * 1.2 * r, vy: -(9 + Math.random() * 3) * r,
+                   ty: ty * r, type: type || pick(['sphere', 'ring', 'double', 'star', 'heart', 'willow']), c: pick(palette) });
+  }
+
+  function burst() {
+    if (reduce) return;
+    launch(innerWidth * (0.15 + Math.random() * 0.7), innerHeight * (0.12 + Math.random() * 0.4));
+  }
+
+  function confetti() {
+    const r = R();
+    for (let i = 0; i < 140; i++)
+      sparks.push({ x: Math.random() * W, y: -Math.random() * H * 0.3, vx: (Math.random() - 0.5) * 1.2 * r, vy: (1 + Math.random() * 2.5) * r,
+                    life: 1.6, d: 0.9985, g: 0.004, z: 5 + Math.random() * 4, c: pick(palette), conf: true });
+  }
+
+  // The surprise finale: flash, confetti, a big salvo, then a show that keeps going
+  let show;
+  function finale() {
+    if (reduce) return;
+    const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f);
+    setTimeout(() => f.remove(), 1200);
+    confetti();
+    const types = ['heart', 'star', 'ring', 'double', 'sphere', 'willow'];
+    for (let i = 0; i < 14; i++)
+      setTimeout(() => launch(innerWidth * (0.08 + 0.84 * i / 13), innerHeight * (0.12 + Math.random() * 0.35), types[i % types.length]), i * 260);
+    clearInterval(show);
+    show = setInterval(() => {
+      if (!document.body.classList.contains('done')) return clearInterval(show);
+      for (let k = 0, n = 1 + (Math.random() * 3 | 0); k < n; k++) setTimeout(burst, k * 180);
+      if (Math.random() < 0.25) confetti();
+    }, 700);
+  }
+
+  function frame() {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    const r = R();
+    rockets = rockets.filter(k => {
+      k.x += k.vx; k.y += k.vy; k.vy += 0.08 * r;
+      ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect(k.x, k.y, 3 * r, 8 * r);
+      if (k.y <= k.ty || k.vy >= -1) { explode(k.x, k.y, k.type, k.c); return false; }
+      return true;
+    });
+    sparks = sparks.filter(s => s.life > 0.02 && s.y < H + 20);
+    for (const s of sparks) {
+      s.x += s.vx + (s.conf ? Math.sin(s.y / 40) * 0.6 : 0); s.y += s.vy; s.vy += s.g * r;
+      s.vx *= s.d; s.vy *= s.d; s.life *= s.conf ? 0.998 : s.d;
+      ctx.globalAlpha = Math.min(1, s.life); ctx.fillStyle = s.c;
+      ctx.fillRect(s.x, s.y, s.z * r, s.conf ? s.z * r * 0.5 : s.z * r);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  frame();
+
+  // Quiet fireworks normally, busier in the final seconds and after midnight
+  setInterval(() => {
+    const cls = document.body.classList;
+    if (cls.contains('final')) burst();
+  }, 450);
+  setInterval(() => { if (!document.body.classList.contains('final') && !finished) burst(); }, 6000);
+
+  update();
+  setInterval(update, 250);
+})();
+</script>
+</body>
+</html>
